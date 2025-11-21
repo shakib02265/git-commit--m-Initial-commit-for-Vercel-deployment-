@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Performance Predictor</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <h1>🎓 Student Performance Predictor</h1>
+      <p>Estimate a student's math score, grade, and pass status based on their details.</p>
+    </header>
+
+    <main class="app-main">
+      <section class="card">
+        <h2>Student details</h2>
+
+        <form id="predictForm" class="form-grid">
+          <div class="field">
+            <label>Gender</label>
+            <select name="gender" required>
+              <option value="female">Female</option>
+              <option value="male">Male</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Race / Ethnicity</label>
+            <select name="race_ethnicity" required>
+              <option value="group A">Group A</option>
+              <option value="group B">Group B</option>
+              <option value="group C">Group C</option>
+              <option value="group D">Group D</option>
+              <option value="group E">Group E</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Parental level of education</label>
+            <select name="parental_level_of_education" required>
+              <option value="high school">High School</option>
+              <option value="some college">Some College</option>
+              <option value="associate's degree">Associate's Degree</option>
+              <option value="bachelor's degree">Bachelor's Degree</option>
+              <option value="master's degree">Master's Degree</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Lunch type</label>
+            <select name="lunch" required>
+              <option value="standard">Standard</option>
+              <option value="free/reduced">Free / Reduced</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Test preparation course</label>
+            <select name="test_preparation_course" required>
+              <option value="none">None</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Reading score</label>
+            <input
+              type="number"
+              name="reading_score"
+              min="0"
+              max="100"
+              step="1"
+              placeholder="e.g. 78"
+              required
+            />
+          </div>
+
+          <div class="field">
+            <label>Writing score</label>
+            <input
+              type="number"
+              name="writing_score"
+              min="0"
+              max="100"
+              step="1"
+              placeholder="e.g. 80"
+              required
+            />
+          </div>
+
+          <button type="submit" class="btn-primary">
+            ⚡ Predict performance
+          </button>
+        </form>
+      </section>
+
+      <section class="card card-result">
+        <h2>Prediction</h2>
+        <div id="result" class="result">
+          <p class="muted">Fill the form and click <strong>Predict performance</strong>.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>Built with ❤️ using ML · Deployed on Vercel</p>
+    </footer>
+  </div>
+
+  <script>
+    document.getElementById("predictForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const data = Object.fromEntries(new FormData(form));
+
+      data.reading_score = parseFloat(data.reading_score);
+      data.writing_score = parseFloat(data.writing_score);
+
+      const resultBox = document.getElementById("result");
+      resultBox.innerHTML = "<p class='muted'>⏳ Predicting...</p>";
+
+      try {
+        const res = await fetch("/api/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        });
+
+        const result = await res.json();
+
+        if (result.error) {
+          resultBox.innerHTML = `
+            <p id="error">❌ Error: ${result.error}</p>
+            ${result.details ? `<pre class="error-details">${result.details}</pre>` : ""}
+          `;
+        } else {
+          resultBox.innerHTML = `
+            <div class="prediction-main">
+              <div class="score">${result.predicted_math_score}</div>
+              <div class="meta">
+                <p>Predicted math score</p>
+              </div>
+            </div>
+            <div class="prediction-extra">
+              <p>Grade: <span class="badge">${result.grade}</span></p>
+              <p>Passed: ${result.passed ? "✅ Yes" : "❌ No"}</p>
+            </div>
+          `;
+        }
+      } catch (err) {
+        resultBox.innerHTML = `
+          <p id="error">❌ Fetch error: ${err.message}</p>
+        `;
+      }
+    });
+  </script>
+</body>
+</html>
